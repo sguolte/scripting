@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Check Reference</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --ink-strong: #102a43;
+      --muted: #52657a;
+      --line: #d8e2ec;
+      --line-soft: #e9eef5;
+      --head: #e6eef8;
+      --accent: #2563eb;
+      --zebra: #f8fafc;
+      --hover: #eef5ff;
+      --mark: #fde68a;
+      --shadow: 0 1px 2px rgba(16,42,67,0.06), 0 2px 8px rgba(16,42,67,0.05);
+      --chip-bg: #ffffff;
+      --copied: #16a34a;
+    }
+    html[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --ink: #e2e8f0;
+      --ink-strong: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #334155;
+      --line-soft: #273449;
+      --head: #243244;
+      --accent: #60a5fa;
+      --zebra: #1b2638;
+      --hover: #26344a;
+      --mark: #a16207;
+      --shadow: 0 1px 2px rgba(0,0,0,0.4);
+      --chip-bg: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 140px; }
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-size: 0.95rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 16px 64px; }
+
+    /* ---- Sticky toolbar: title + controls + search + nav ---- */
+    .toolbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 0 8px;
+      margin-bottom: 18px;
+    }
+    .toolbar-inner { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+    .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { color: var(--ink-strong); font-size: 1.4rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.82rem; flex: 1 1 auto; min-width: 120px; }
+    .tools { display: flex; gap: 6px; }
+    .icon-btn {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--hover); border-color: var(--accent); }
+
+    .search-wrap { position: relative; margin: 10px 0 8px; }
+    #search {
+      width: 100%; padding: 11px 40px 11px 38px;
+      font-size: 1rem; color: var(--ink);
+      border: 1px solid var(--line); border-radius: 10px;
+      background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 11px center;
+    }
+    #search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.18); }
+    #clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: var(--line); color: var(--muted); cursor: pointer;
+      width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1;
+      display: none;
+    }
+    #clear:hover { filter: brightness(0.92); }
+
+    .filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+    .filter-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .chip {
+      font-size: 0.78rem; padding: 4px 11px; border-radius: 999px; cursor: pointer;
+      background: var(--chip-bg); border: 1px solid var(--line); color: var(--ink);
+      display: inline-flex; align-items: center; gap: 5px; user-select: none;
+    }
+    .chip:hover { border-color: var(--accent); }
+    .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .search-meta { font-size: 0.8rem; color: var(--muted); min-height: 1.1em; }
+
+    nav.jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    nav.jump a {
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line);
+      color: var(--ink-strong); text-decoration: none; white-space: nowrap;
+    }
+    nav.jump a:hover { background: var(--head); border-color: var(--accent); }
+    nav.jump a.empty { opacity: 0.4; }
+    nav.jump a .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* ---- Sections / tables ---- */
+    section.tbl { margin: 24px 0; scroll-margin-top: 150px; }
+    section.tbl.hidden { display: none; }
+    .sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    h2 { color: var(--ink-strong); font-size: 1.1rem; margin: 0; }
+    .count { font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .back-top { margin-left: auto; font-size: 0.76rem; color: var(--accent); text-decoration: none; }
+    .back-top:hover { text-decoration: underline; }
+
+    .table-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); max-height: 72vh; box-shadow: var(--shadow); }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.88rem; }
+    thead th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--head); color: var(--ink-strong); font-weight: 700;
+      text-align: left; padding: 9px 11px; border-bottom: 2px solid var(--line);
+      white-space: nowrap; cursor: default;
+    }
+    tbody td { padding: var(--cell-pad, 8px 11px); border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    tbody tr:nth-child(odd) { background: var(--zebra); }
+    tbody tr:hover { background: var(--hover); }
+    tbody tr:last-child td { border-bottom: none; }
+    td.key {
+      font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-strong);
+      white-space: nowrap; cursor: copy; position: relative;
+    }
+    td.key:hover { text-decoration: underline dotted; }
+    td.key.copied::after {
+      content: "copied"; position: absolute; left: 100%; margin-left: 6px; top: 50%;
+      transform: translateY(-50%); font-size: 0.68rem; font-weight: 600; color: var(--copied);
+      background: var(--card); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--copied);
+    }
+    td.code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .no-results td { color: var(--muted); font-style: italic; text-align: center; padding: 16px; }
+
+    /* Density toggle */
+    html[data-density="compact"] { --cell-pad: 4px 9px; }
+    html[data-density="compact"] table { font-size: 0.84rem; }
+
+    /* Disposition / action badges */
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+    .b-release  { background: #fde8e8; color: #b42318; }
+    .b-continue { background: #e6f4ea; color: #1a7f37; }
+    .b-vm       { background: #fef3e2; color: #b45309; }
+    .b-whisper  { background: #ede9fe; color: #6d28d9; }
+    .b-na       { background: #eef1f5; color: #64748b; }
+    .b-tag      { background: #e0f2fe; color: #0369a1; }
+    html[data-theme="dark"] .b-release  { background: #4c1d1a; color: #fca5a5; }
+    html[data-theme="dark"] .b-continue { background: #14321f; color: #86efac; }
+    html[data-theme="dark"] .b-vm       { background: #432a10; color: #fcd34d; }
+    html[data-theme="dark"] .b-whisper  { background: #2e1d52; color: #c4b5fd; }
+    html[data-theme="dark"] .b-na       { background: #2a3444; color: #94a3b8; }
+    html[data-theme="dark"] .b-tag      { background: #0b2e45; color: #7dd3fc; }
+
+    mark { background: var(--mark); color: inherit; padding: 0 1px; border-radius: 2px; }
+
+    .note { background: var(--hover); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 0.86rem; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+    .grid2 section.tbl { margin: 0; }
+
+    /* Scroll-to-top FAB */
+    #toTop {
+      position: fixed; right: 20px; bottom: 20px; z-index: 40;
+      width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--card); color: var(--accent); font-size: 20px; cursor: pointer;
+      box-shadow: var(--shadow); display: none; align-items: center; justify-content: center;
+    }
+    #toTop:hover { background: var(--hover); }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 1.2rem; }
+      .subtitle { display: none; }
+      table { font-size: 0.82rem; }
+      thead th, tbody td { padding: 7px 8px; }
+    }
+    @media print {
+      .toolbar, #toTop, .back-top { display: none !important; }
+      .table-scroll { max-height: none; overflow: visible; border: none; box-shadow: none; }
+      section.tbl.hidden { display: block !important; }
+      tbody tr[style*="display: none"] { display: table-row !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="title-row">
+        <h1>Data Check Reference</h1>
+        <span class="subtitle">IFC responses, categories, carriers, codes &amp; reason mappings</span>
+        <div class="tools">
+          <button class="icon-btn" id="densityBtn" title="Toggle row density">⇅ <span>Comfortable</span></button>
+          <button class="icon-btn" id="themeBtn" title="Toggle dark mode">🌙 <span>Dark</span></button>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search everything — e.g. 46, Roaming Spoof, 486, OBC, SIMBOX…   ( press / )" autocomplete="off" />
+        <button id="clear" title="Clear search (Esc)" aria-label="Clear search">&times;</button>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Disposition</span>
+        <button class="chip" data-disp="" aria-pressed="true">All</button>
+        <button class="chip" data-disp="release" aria-pressed="false"><span class="dot" style="background:#b42318"></span>Release</button>
+        <button class="chip" data-disp="continue" aria-pressed="false"><span class="dot" style="background:#1a7f37"></span>Continue</button>
+        <button class="chip" data-disp="connectvm" aria-pressed="false"><span class="dot" style="background:#b45309"></span>ConnectVM</button>
+        <button class="chip" data-disp="tag" aria-pressed="false"><span class="dot" style="background:#0369a1"></span>Tag</button>
+        <button class="chip" data-disp="whisper" aria-pressed="false"><span class="dot" style="background:#6d28d9"></span>Whisper</button>
+      </div>
+      <div class="search-meta" id="meta"></div>
+      <nav class="jump" id="nav">
+        <a href="#offnet-terminating">offnet Terminating IFCs</a>
+        <a href="#onnet-terminating">on-net Terminating IFCs</a>
+        <a href="#onnet-originating">on-net Originating IFCs</a>
+        <a href="#category-reference">Category Reference</a>
+        <a href="#service-ids">Service IDs</a>
+        <a href="#carrier-ids">Carrier IDs</a>
+        <a href="#http-post">HTTP POST</a>
+        <a href="#http-get">HTTP GET</a>
+        <a href="#server-logic">Server Logic Codes</a>
+        <a href="#actions">Actions</a>
+        <a href="#reason-codes">Reason Codes</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <section class="tbl" id="offnet-terminating">
+      <div class="sec-head">
+        <h2>offnet Terminating IFCs</h2>
+        <span class="count"></span>
+        <a class="back-top" href="#offnet-terminating">↑ top</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>IFC</th>
+              <th>Service Apps Contributing to Response</th>
+              <th>Call Disposition</th>
+              <th>Reason header</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="key">3</td><td>LRNC</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Block calls with Matching LRN</td></tr>
+            <tr><td class="key">7</td><td>FPoS, CYDL, FP</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Request contains special X-mav-cobalt header and not transit or block. This is the most complicated SO rule.</td></tr>
+            <tr><td class="key">8</td><td>FP</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Send to HoneyPot server</td></tr>
+            <tr><td class="key">9</td><td>CE</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Brand Protect (aka CE Block). CE identified call to be blocked.</td></tr>
+            <tr><td class="key">10</td><td>FPoS, FP, CYDL</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>FPoS and FP take no action on the call. If CYDL, stamp the call.</td></tr>
+            <tr><td class="key">15</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Do not use CYDL – stamp Scam likely</td></tr>
+            <tr><td class="key">17</td><td>FP</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Carrier blocking for Invalid phone numbers (GETS)</td></tr>
+            <tr><td class="key">18</td><td>FP</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Carrier blocking for Invalid phone numbers</td></tr>
+            <tr><td class="key">19</td><td>STIR/SHAKEN</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Tagged RCD calls</td></tr>
+            <tr><td class="key">20</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>FPoS says this is SCAM. Tag the call.</td></tr>
+            <tr><td class="key">22</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">603</td><td>Intl Wholesale Block via FONES</td></tr>
+            <tr><td class="key">25</td><td>Transit</td><td><span class="badge b-release">Release</span></td><td class="code">403</td><td>Transit worker says this is transit or the number is bad, so call is not allowed to complete</td></tr>
+            <tr><td class="key">30</td><td>FPoS, FP</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>FPoS and FP indicate that this subscriber does not get the service. Take no action on the call.</td></tr>
+            <tr><td class="key">35</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>DNO blocking</td></tr>
+            <tr><td class="key">37</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>UserRule blocking</td></tr>
+            <tr><td class="key">38</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Category blocking</td></tr>
+            <tr><td class="key">40</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">603</td><td>FPoS says this is SCAM and the user has scam block enabled. Block the call.</td></tr>
+            <tr><td class="key">45</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Calls tagged by FONES Roaming Spoof service</td></tr>
+            <tr><td class="key">46</td><td>FPoS</td><td><span class="badge b-release">Release</span></td><td class="code">603</td><td>Calls blocked by FONES Roaming Spoof service</td></tr>
+            <tr><td class="key">55</td><td>CYDL/CE</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Special transit case for TMO Care calls to add Display Name</td></tr>
+            <tr><td class="key">56</td><td>CYDL/CE</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Special transit case for TMO Care calls going off net. CE adds the TMO Care Branding and Stir-Shaken also signs the call.</td></tr>
+            <tr><td class="key">60</td><td>FP</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>FP has detected spoof. Tag the call.</td></tr>
+            <tr><td class="key">63</td><td>FP</td><td><span class="badge b-release">Release</span></td><td class="code">482</td><td>FP has detected an A/B loop. Block the call.</td></tr>
+            <tr><td class="key">65</td><td>FP</td><td><span class="badge b-release">Release</span></td><td class="code">603</td><td>FP has detected spoof and the user has scam block enabled. Block the call.</td></tr>
+            <tr><td class="key">68</td><td>FPoS</td><td><span class="badge b-vm">ConnectVM</span></td><td class="code"></td><td>All userRule and category redirections to Voicemail</td></tr>
+            <tr><td class="key">70</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>UserRule whitelist and FP tags/blocks (force through a scam call)</td></tr>
+            <tr><td class="key">72</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>UserRule and DNO whitelist no FP</td></tr>
+            <tr><td class="key">75</td><td>FP</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Calls that would have been operated upon by FONES Scam treatment but which were influenced by FP to NOT have treatment</td></tr>
+            <tr><td class="key">77</td><td>FPoS or DH</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>FPoS catch all which includes Anonymous and FONES unexpected errors (Carrier Missing and Default Handling). Google Fi calls with diversion will be included in this IFC.</td></tr>
+            <tr><td class="key">80</td><td>CYDL</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>CYDL tags no verstat</td></tr>
+            <tr><td class="key">81</td><td>CYDL</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>CYDL tags with Verstat (caller Verified)</td></tr>
+            <tr><td class="key">82</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Calls destined to voicemail from offnet parties (VM Barring)</td></tr>
+            <tr><td class="key">85</td><td>CYDL</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Calls that would have been operated upon by FONES Roaming Spoof but which were influenced by FP to NOT have treatment</td></tr>
+            <tr><td class="key">90</td><td>FPoS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Category tags</td></tr>
+            <tr><td class="key">99</td><td>CE</td><td><span class="badge b-release">Release</span></td><td class="code">486</td><td>Brand Protect (aka CE Block). CE identified call to be blocked on special Transit route</td></tr>
+            <tr><td class="key">105</td><td>FPoS, SS</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>No CYD stamp, FP says to stamp/block call, but SS fully attests the caller, ignore FP.</td></tr>
+            <tr><td class="key">120</td><td>DH</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>a catchall for anything that might have slipped through. Use Default Handler response if one otherwise use what is there.</td></tr>
+            <tr><td class="key">250</td><td>Transit</td><td><span class="badge b-continue">Continue</span></td><td class="code"></td><td>Special transit case, call is allowed to complete</td></tr>
+            <tr><td class="key">805</td><td>LRNC</td><td><span class="badge b-release">Release</span></td><td class="code">403</td><td>MSFT/SIP Trunking Call where the A-Number is not allowed for the partner sending the call.</td></tr>
+            <tr><td class="key">810</td><td>CE</td><td><span class="badge b-continue">Continue</span></td><td class="code">302</td><td>MSFT/SIP Trunking Branded Call (may also be renumbered).</td></tr>
+            <tr><td class="key">820</td><td>CE</td><td><span class="badge b-continue">Continue</span></td><td class="code">302</td><td>MSFT/SIP Trunking Renumbered Call.</td></tr>
+            <tr><td class="key">830</td><td>CE</td><td><span class="badge b-continue">Continue</span></td><td class="code">302</td><td>MSFT/SIP Trunking – not branded or renumbered.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tbl" id="onnet-terminating">
+      <div class="sec-head">
+        <h2>on-net Terminating IFCs</h2>
+        <span class="count"></span>
+        <a class="back-top" href="#offnet-terminating">↑ top</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Response Key</th>
+              <th>Template ID</th>
+              <th>SpamAction</th>
+              <th>Service Apps</th>
+              <th>Call Disposition</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="key">10501</td><td class="code">1111</td><td>UserRule</td><td>FONES</td><td><span class="badge b-continue">Continue</span></td><td>B party has this A party on Favorite list</td></tr>
+            <tr><td class="key">10501</td><td class="code">1112</td><td>UserRule</td><td>FONES</td><td><span class="badge b-vm">ConnectVM</span></td><td>B party has this A party on redirect list</td></tr>
+            <tr><td class="key">10501</td><td class="code">1113</td><td>UserRule</td><td>FONES</td><td><span class="badge b-release">Release</span></td><td>B party has this A party on Block list</td></tr>
+            <tr><td class="key">10520</td><td class="code">1201</td><td>DefaultAction</td><td>OBC</td><td><span class="badge b-continue">Continue</span></td><td>OBCs has not operated on this call</td></tr>
+            <tr><td class="key">10520</td><td class="code">1202</td><td>Connect to VM</td><td>OBC</td><td><span class="badge b-continue">Continue</span></td><td>OBC has identified call to Connect to VM, Continue the Call</td></tr>
+            <tr><td class="key">10520</td><td class="code">1203</td><td>SpamRule</td><td>OBC</td><td><span class="badge b-release">Release</span></td><td>OBCs has marked this request "Scam", block the call</td></tr>
+            <tr><td class="key">10520</td><td class="code">1204</td><td>Error code</td><td>OBC</td><td><span class="badge b-continue">Continue</span></td><td>OBC resulted in error code, Continue the Call with error code and description</td></tr>
+            <tr><td class="key">10520</td><td class="code">1205</td><td>SpamRule</td><td>OBC</td><td><span class="badge b-continue">Continue</span></td><td>OBCs has marked this request "Scam" and call has no Call-Info header, Continue the call</td></tr>
+            <tr><td class="key">10520</td><td class="code">1206</td><td>SpamRule</td><td>OBC</td><td><span class="badge b-continue">Continue</span></td><td>OBCs has marked this request "Scam" and call has a Call-Info header, Continue the call</td></tr>
+            <tr><td class="key">10511</td><td class="code">1113</td><td>SpamRule</td><td>FONES</td><td><span class="badge b-release">Release</span></td><td>Category is Blocked</td></tr>
+            <tr><td class="key">10511</td><td class="code">1112</td><td>SpamRule</td><td>FONES</td><td><span class="badge b-vm">ConnectVM</span></td><td>Category is sent to voicemail</td></tr>
+            <tr><td class="key">Future</td><td class="code"></td><td></td><td>CE</td><td><span class="badge b-continue">Continue</span></td><td>CE has a program for this request and will continue the call</td></tr>
+            <tr><td class="key">Future</td><td class="code"></td><td></td><td>CE</td><td><span class="badge b-release">Release</span></td><td>Brand Protect (aka CE Block). CE identified call to be blocked.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tbl" id="onnet-originating">
+      <div class="sec-head">
+        <h2>on-net Originating IFCs</h2>
+        <span class="count"></span>
+        <a class="back-top" href="#offnet-terminating">↑ top</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Response Key</th>
+              <th>Template ID</th>
+              <th>Service Apps</th>
+              <th>Call Disposition</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="key">10504</td><td class="code">4200</td><td>CE</td><td><span class="badge b-continue">Continue</span></td><td>CE has an originating program for this call</td></tr>
+            <tr><td class="key">10504</td><td class="code">4201</td><td>CE, OBC</td><td><span class="badge b-continue">Continue</span></td><td>CE with program response with Whisper</td></tr>
+            <tr><td class="key">10506/10566</td><td class="code">6200</td><td>MR</td><td><span class="badge b-continue">Continue</span></td><td>Rename and/or renumber the incoming A number or not</td></tr>
+            <tr><td class="key">10506/10566</td><td class="code">6201</td><td>MR, OBC</td><td><span class="badge b-continue">Continue</span></td><td>Renumber response with Whisper</td></tr>
+            <tr><td class="key">10506</td><td class="code">6400</td><td>HPAF</td><td><span class="badge b-na">NA</span></td><td>Bad request</td></tr>
+            <tr><td class="key">10120</td><td class="code">1233</td><td>OBC</td><td><span class="badge b-release">Release</span></td><td>SIMBOX Blocked call</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tbl" id="category-reference">
+      <div class="sec-head">
+        <h2>Category Reference</h2>
+        <span class="count"></span>
+        <a class="back-top" href="#offnet-terminating">↑ top</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Category Id</th>
+              <th>Description</th>
+              <th>Action</th>
+              <th>TAG Bucket</th>
+              <th>Primary Worker</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="key">25</td><td>Invalid Number</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>FPS</td></tr>
+            <tr><td class="key">99</td><td>Global Override</td><td><span class="badge b-continue">Continue</span></td><td class="code">NA</td><td>FONES</td></tr>
+            <tr><td class="key">100</td><td>Global Override</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>FONES</td></tr>
+            <tr><td class="key">111</td><td>Potential Spam</td><td>Tag/ConnectVM/Release</td><td class="code">1</td><td>FONES</td></tr>
+            <tr><td class="key">112</td><td>Telemarketing</td><td>Tag/ConnectVM/Release</td><td class="code">2</td><td>FONES</td></tr>
+            <tr><td class="key">114</td><td>Political Call</td><td>Tag/ConnectVM/Release</td><td class="code">4</td><td>FONES</td></tr>
+            <tr><td class="key">115</td><td>Survey Call</td><td>Tag/ConnectVM/Release</td><td class="code">5</td><td>FONES</td></tr>
+            <tr><td class="key">116</td><td>Charity Call</td><td>Tag/ConnectVM/Release</td><td class="code">6</td><td>FONES</td></tr>
+            <tr><td class="key">119</td><td>Informational</td><td>Tag/ConnectVM/Release</td><td class="code">9</td><td>FONES</td></tr>
+            <tr><td class="key">120</td><td>Prison/Jail</td><td>Tag/ConnectVM/Release</td><td class="code">10</td><td>FONES</td></tr>
+            <tr><td class="key">251</td><td>FPS override FONES Scam</td><td><span class="badge b-continue">Continue</span></td><td class="code">NA</td><td>FPS</td></tr>
+            <tr><td class="key">253</td><td>FPS override Roaming Spoof</td><td><span class="badge b-continue">Continue</span></td><td class="code">NA</td><td>FPS</td></tr>
+            <tr><td class="key">404</td><td>Movius</td><td><span class="badge b-release">Release</span></td><td class="code"></td><td>FONES</td></tr>
+            <tr><td class="key">607</td><td>FingerPrint Response (A/B Loop)</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>FPS</td></tr>
+            <tr><td class="key">666</td><td>FingerPrint Response</td><td>Release/Tag</td><td class="code">0/15</td><td>FPS</td></tr>
+            <tr><td class="key">867</td><td>Private Calls</td><td>ConnectVM/Release</td><td class="code">11</td><td>FONES</td></tr>
+            <tr><td class="key">888</td><td>HoneyPot Scam</td><td>Scam/NotScam</td><td class="code">13/14</td><td>FONES</td></tr>
+            <tr><td class="key">999</td><td>Transit (no NPAC data)</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>Transit</td></tr>
+            <tr><td class="key">1001</td><td>Scam Call (Static)</td><td>Release/Tag/Whisper</td><td class="code">0/15</td><td>FONES/OBC</td></tr>
+            <tr><td class="key">1002</td><td>Sentry Call Block</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>CE</td></tr>
+            <tr><td class="key">4000</td><td>Scam Call (TMO Cobalt – No Special Hdr)</td><td>Release/Tag</td><td class="code">0/15</td><td>FONES</td></tr>
+            <tr><td class="key">4200</td><td>CE no Brand</td><td><span class="badge b-na">NA</span></td><td class="code">NA</td><td>CE</td></tr>
+            <tr><td class="key">4445</td><td>Scam Call (TMO Store)</td><td>Release/Tag</td><td class="code">0/15</td><td>FONES</td></tr>
+            <tr><td class="key">5001</td><td>Scam Record injected by TMO</td><td>Release/Tag/Whisper</td><td class="code">0</td><td>FONES/OBC</td></tr>
+            <tr><td class="key">5002</td><td>TMO Fraud injected number</td><td>Release/Whisper</td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">5019</td><td>Simbox scam record injected by SIMBOX</td><td><span class="badge b-release">Release</span></td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">6001</td><td>Scam Record injected by TMO engineering</td><td>Release/Tag/Whisper</td><td class="code">0/15</td><td>FONES/OBC</td></tr>
+            <tr><td class="key">6002</td><td>Whisper only record injected by TMO eng</td><td><span class="badge b-whisper">Whisper</span></td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">6019</td><td>Simbox scam record injected by TMO eng</td><td><span class="badge b-release">Release</span></td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">9111</td><td>Anonymous/Unknown</td><td><span class="badge b-continue">Continue</span></td><td class="code">NA</td><td>FONES</td></tr>
+            <tr><td class="key">10010</td><td>Scam Call (Dynamic)</td><td>Release/Tag/Whisper</td><td class="code">0/15</td><td>FONES</td></tr>
+            <tr><td class="key">10019</td><td>Simbox (WOTW)</td><td><span class="badge b-release">Release</span></td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">20019 (future)</td><td>Simbox (TMO Input)</td><td><span class="badge b-release">Release</span></td><td class="code">0</td><td>OBC</td></tr>
+            <tr><td class="key">32764</td><td>Roaming Spoof</td><td>Release/Tag</td><td class="code">0/15</td><td>FONES</td></tr>
+            <tr><td class="key">32765</td><td>Voicemail Barred</td><td><span class="badge b-na">NA</span></td><td class="code">NA</td><td>FONES</td></tr>
+            <tr><td class="key">32766</td><td>Transit Block</td><td><span class="badge b-release">Release</span></td><td class="code">NA</td><td>Transit</td></tr>
+            <tr><td class="key">32768</td><td>User Preference</td><td>ConnectVM/Release</td><td class="code">NA</td><td>FONES/OBC</td></tr>
+            <tr><td class="key">32789</td><td>Branded Call</td><td><span class="badge b-tag">Tag</span></td><td class="code">NA</td><td>CE</td></tr>
+            <tr><td class="key">32790</td><td>RCD Call</td><td><span class="badge b-tag">Tag</span></td><td class="code">NA</td><td>SS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="tbl" id="service-ids">
+        <div class="sec-head"><h2>Service IDs</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Service ID</th><th>Service Name</th></tr></thead>
+            <tbody>
+              <tr><td class="key">0</td><td>Delegator Framework (Protocol Abstraction, Distribution, and Orchestration)</td></tr>
+              <tr><td class="key">1</td><td>FONES Protect</td></tr>
+              <tr><td class="key">3</td><td>E911 Bypass</td></tr>
+              <tr><td class="key">4</td><td>CYDL / Call Enhancement (CE)</td></tr>
+              <tr><td class="key">5</td><td>STIR/SHAKEN Service Broker</td></tr>
+              <tr><td class="key">6</td><td>Mobile Renumber</td></tr>
+              <tr><td class="key">7</td><td>Fingerprinting</td></tr>
+              <tr><td class="key">9</td><td>Accuname</td></tr>
+              <tr><td class="key">10</td><td>Local Routing Number Checker</td></tr>
+              <tr><td class="key">12</td><td>Default Handler</td></tr>
+              <tr><td class="key">22</td><td>Transit</td></tr>
+              <tr><td class="key">120</td><td>OnBoard Call Protect (OBC)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tbl" id="carrier-ids">
+        <div class="sec-head"><h2>Carrier IDs</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Carrier ID</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="key">1</td><td>T-Mobile</td></tr>
+              <tr><td class="key">2</td><td>Metro</td></tr>
+              <tr><td class="key">99</td><td>Test numbers</td></tr>
+              <tr><td class="key">101</td><td>T-Mobile without Accuname</td></tr>
+              <tr><td class="key">102</td><td>Metro without Accuname</td></tr>
+              <tr><td class="key">199</td><td>Test numbers without Accuname</td></tr>
+              <tr><td class="key">404</td><td>MultiLine Subscribers (includes Movius)</td></tr>
+              <tr><td class="key">1000</td><td>U2.0 prepaid</td></tr>
+              <tr><td class="key">1100</td><td>U2.0 prepaid without Accuname</td></tr>
+              <tr><td class="key">1101</td><td>Sprint Cross Provisioned</td></tr>
+              <tr><td class="key">1201</td><td>Sprint Cross Provisioned without Accuname</td></tr>
+              <tr><td class="key">1400</td><td>Tracfone</td></tr>
+              <tr><td class="key">1500</td><td>Tracfone without Accuname</td></tr>
+              <tr><td class="key">2501</td><td>Humane</td></tr>
+              <tr><td class="key">4100</td><td>Assurance Wireless with Accuname</td></tr>
+              <tr><td class="key">4200</td><td>Assurance Wireless without Accuname</td></tr>
+              <tr><td class="key">5000</td><td>Simple</td></tr>
+              <tr><td class="key">5100</td><td>Simple without Accuname</td></tr>
+              <tr><td class="key">5700</td><td>Charter</td></tr>
+              <tr><td class="key">5800</td><td>Comcast</td></tr>
+              <tr><td class="key">6401</td><td>Ultra</td></tr>
+              <tr><td class="key">6406</td><td>Consumer Cellular</td></tr>
+              <tr><td class="key">6416</td><td>UltraMint</td></tr>
+              <tr><td class="key">6422</td><td>Ultra+</td></tr>
+              <tr><td class="key">6501</td><td>Ultra without Accuname</td></tr>
+              <tr><td class="key">6506</td><td>Consumer Cellular without Accuname</td></tr>
+              <tr><td class="key">6516</td><td>UltraMint without Accuname</td></tr>
+              <tr><td class="key">6521</td><td>Tello – all records</td></tr>
+              <tr><td class="key">6522</td><td>Ultra+ without Accuname</td></tr>
+              <tr><td class="key">6529</td><td>New York Mobile</td></tr>
+              <tr><td class="key">6424</td><td>Bark with Accuname</td></tr>
+              <tr><td class="key">6524</td><td>Bark without Accuname</td></tr>
+              <tr><td class="key">6533</td><td>Liberty</td></tr>
+              <tr><td class="key">8000</td><td>Boost</td></tr>
+              <tr><td class="key">8100</td><td>Boost without Accuname</td></tr>
+              <tr><td class="key">8300</td><td>LotusFlare/Project8</td></tr>
+              <tr><td class="key">8400</td><td>LotusFlare/Project8 without Accuname</td></tr>
+              <tr><td class="key">8550</td><td>REALLY without Accuname</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="tbl" id="http-post">
+        <div class="sec-head"><h2>HTTP POST Response Codes</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Code</th><th>Treat as</th></tr></thead>
+            <tbody>
+              <tr><td class="code">200 - OK</td><td><span class="badge b-continue">Success</span></td></tr>
+              <tr><td class="code">400 - Bad Request</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">403 - Forbidden</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">404 - Not Found</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">405 - Method Not Allowed</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">other 4xx (not expected)</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">551 - Maintenance</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">5xx (not expected)</td><td><span class="badge b-release">Fail</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tbl" id="http-get">
+        <div class="sec-head"><h2>HTTP GET Response Codes</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Code</th><th>Treat as</th></tr></thead>
+            <tbody>
+              <tr><td class="code">204 - No Content</td><td><span class="badge b-continue">Success</span></td></tr>
+              <tr><td class="code">200 - OK</td><td><span class="badge b-continue">Success</span></td></tr>
+              <tr><td class="code">400 - Bad Request</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">404 - Not Found</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">405 - Method Not Allowed</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">other 4xx (not expected)</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">551 - Maintenance</td><td><span class="badge b-release">Fail</span></td></tr>
+              <tr><td class="code">5xx (not expected)</td><td><span class="badge b-release">Fail</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="tbl" id="server-logic">
+        <div class="sec-head"><h2>Server Logic Error Codes → Reason Codes</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Code</th><th>Reason Field</th></tr></thead>
+            <tbody>
+              <tr><td class="code">10</td><td>NoProfile</td></tr>
+              <tr><td class="code">20</td><td>CarrierMissing</td></tr>
+              <tr><td class="code">30</td><td>CarrierDisabled</td></tr>
+              <tr><td class="code">40</td><td>ProfileInactive</td></tr>
+              <tr><td class="code">50</td><td>pnbDisabled</td></tr>
+              <tr><td class="code">60</td><td>textDisabled</td></tr>
+              <tr><td class="code">100</td><td>FeatureBundleMissing</td></tr>
+              <tr><td class="code">110</td><td>UserProfileMissing</td></tr>
+              <tr><td class="code">120</td><td>OperatorMissing</td></tr>
+              <tr><td class="code">130</td><td>OperatorDisabled</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tbl" id="actions">
+        <div class="sec-head"><h2>Actions</h2><span class="count"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Reason Code</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td>Continue</td><td>Continue the call to the called party.</td></tr>
+              <tr><td>Release</td><td>Block the call to the called party.</td></tr>
+              <tr><td>ConnectVM</td><td>Send the call to voicemail.</td></tr>
+              <tr><td>Whisper</td><td>OBC supplies a whisper tag in the response to identify a call to a scammer. This Action will not be counted as it will never be in the final response profile (Documentation Only).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="tbl" id="reason-codes">
+      <div class="sec-head"><h2>Reason Codes</h2><span class="count"></span><a class="back-top" href="#offnet-terminating">↑ top</a></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Reason Code</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>DefaultAction</td><td>No spam mitigation action was applied to the call. It was continued as normal.</td></tr>
+            <tr><td>NoProfile</td><td>The user did not have a profile in the spam mitigation system.</td></tr>
+            <tr><td>ProfileInactive</td><td>The user had a profile in the system, but the profile was not provisioned to receive spam mitigation treatment.</td></tr>
+            <tr><td>CarrierMissing</td><td>The user's specified carrier ID was not present in the CARRIER_DATA view.</td></tr>
+            <tr><td>CarrierDisabled</td><td>The user's specified carrier ID was in a "disabled" state.</td></tr>
+            <tr><td>SpamRule</td><td>The caller was determined to fall into a category (Scam Likely or otherwise). Action determined for each category per carrier's default action, or user's preference if specified.</td></tr>
+            <tr><td>UserRule</td><td>The called party has chosen to explicitly take some configured action (always allow, always block, always send to voicemail, etc) upon the caller via a personal number blocking (PNB) rule.</td></tr>
+            <tr><td>GlobalOverride</td><td>A global override rule has been put into place such that all calls from the calling party shall be forced to take the configured action.</td></tr>
+            <tr><td>GlobalDefault</td><td>A global default rule has been put into place such that all calls from the calling party shall, by default, have the configured action applied unless the carrier or user has a rule explicitly stating otherwise.</td></tr>
+            <tr><td>AnonAction</td><td>The calling party could not be determined, so the configured action for this scenario was triggered.</td></tr>
+            <tr><td>OperatorMissing</td><td>The user's specified operator ID was not present in the Operator_Data view.</td></tr>
+            <tr><td>OperatorDisabled</td><td>The user's specified operator ID was in a "disabled" state in the Operator_Data view.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <button id="toTop" title="Back to top" aria-label="Back to top">↑</button>
+
+  <script>
+    (function () {
+      var html = document.documentElement;
+      var input = document.getElementById('search');
+      var clearBtn = document.getElementById('clear');
+      var meta = document.getElementById('meta');
+      var nav = document.getElementById('nav');
+      var toTop = document.getElementById('toTop');
+      var themeBtn = document.getElementById('themeBtn');
+      var densityBtn = document.getElementById('densityBtn');
+      var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+      var sections = Array.prototype.slice.call(document.querySelectorAll('section.tbl'));
+      var navLinks = {};
+      Array.prototype.slice.call(nav.querySelectorAll('a')).forEach(function (a) {
+        navLinks[a.getAttribute('href').slice(1)] = a;
+        a.dataset.label = a.textContent;
+      });
+
+      var dispFilter = '';
+
+      // ---- Build an index: each row's search text + its disposition token ----
+      var rowIndex = sections.map(function (sec) {
+        var body = sec.querySelector('tbody');
+        var rows = Array.prototype.slice.call(body.querySelectorAll('tr'));
+        rows.forEach(function (tr) {
+          tr.dataset.text = tr.textContent.toLowerCase().replace(/\s+/g, ' ').trim();
+          // disposition = lowercased text of any badge in the row (first wins), else ''
+          var badge = tr.querySelector('.badge');
+          tr.dataset.disp = badge ? badge.textContent.toLowerCase().trim() : '';
+          // copy-on-click for the key cell
+          var key = tr.querySelector('td.key');
+          if (key) {
+            key.addEventListener('click', function () {
+              var cells = Array.prototype.slice.call(tr.querySelectorAll('td'));
+              var txt = cells.map(function (c) { return c.textContent.trim(); }).join('\t');
+              (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+                .then(function () { flash(key); })
+                .catch(function () { /* clipboard blocked on file://; ignore */ flash(key); });
+            });
+          }
+        });
+        var cols = sec.querySelectorAll('thead th').length;
+        var nr = document.createElement('tr');
+        nr.className = 'no-results';
+        nr.style.display = 'none';
+        nr.innerHTML = '<td colspan="' + cols + '">No matches</td>';
+        body.appendChild(nr);
+        return { sec: sec, id: sec.id, rows: rows, noRes: nr, count: sec.querySelector('.count') };
+      });
+
+      function flash(cell) {
+        cell.classList.add('copied');
+        setTimeout(function () { cell.classList.remove('copied'); }, 900);
+      }
+
+      function clearMarks(tr) {
+        var marks = tr.querySelectorAll('mark');
+        if (!marks.length) return;
+        marks.forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
+        tr.normalize();
+      }
+
+      function walkAndMark(node, term) {
+        for (var i = 0; i < node.childNodes.length; i++) {
+          var child = node.childNodes[i];
+          if (child.nodeType === 3) {
+            var text = child.nodeValue, lower = text.toLowerCase(), idx = lower.indexOf(term);
+            if (idx !== -1) {
+              var frag = document.createDocumentFragment(), last = 0;
+              while (idx !== -1) {
+                frag.appendChild(document.createTextNode(text.slice(last, idx)));
+                var m = document.createElement('mark');
+                m.textContent = text.slice(idx, idx + term.length);
+                frag.appendChild(m);
+                last = idx + term.length;
+                idx = lower.indexOf(term, last);
+              }
+              frag.appendChild(document.createTextNode(text.slice(last)));
+              child.replaceWith(frag);
+              i += (frag.childNodes.length - 1);
+            }
+          } else if (child.nodeType === 1 && child.tagName !== 'MARK') {
+            walkAndMark(child, term);
+          }
+        }
+      }
+
+      function run() {
+        var term = input.value.toLowerCase().replace(/\s+/g, ' ').trim();
+        var active = !!term || !!dispFilter;
+        clearBtn.style.display = term ? 'block' : 'none';
+        var totalShown = 0;
+
+        rowIndex.forEach(function (t) {
+          var shown = 0;
+          t.rows.forEach(function (tr) {
+            clearMarks(tr);
+            var okText = !term || tr.dataset.text.indexOf(term) !== -1;
+            var okDisp = !dispFilter || tr.dataset.disp === dispFilter;
+            var match = okText && okDisp;
+            tr.style.display = match ? '' : 'none';
+            if (match) { shown++; if (term) walkAndMark(tr, term); }
+          });
+          totalShown += shown;
+          t.noRes.style.display = (shown === 0 && active) ? '' : 'none';
+          t.count.textContent = active ? (shown + ' / ' + t.rows.length) : (t.rows.length + ' rows');
+
+          // Hide a whole section if it has zero matches while filtering; dim its nav link.
+          var empty = (shown === 0 && active);
+          t.sec.classList.toggle('hidden', empty);
+          var link = navLinks[t.id];
+          if (link) {
+            link.classList.toggle('empty', empty);
+            link.innerHTML = active
+              ? t.sec.querySelector('h2').textContent + ' <span class="n">(' + shown + ')</span>'
+              : link.dataset.label;
+          }
+        });
+
+        meta.textContent = active
+          ? (totalShown + ' row' + (totalShown === 1 ? '' : 's') + ' match'
+             + (dispFilter ? ' · disposition: ' + dispFilter : '')
+             + (term ? ' · "' + input.value.trim() + '"' : ''))
+          : '';
+      }
+
+      // ---- Debounced search ----
+      var t;
+      input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(run, 80); });
+      clearBtn.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+
+      // ---- Disposition chips ----
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          dispFilter = chip.dataset.disp;
+          chips.forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+          run();
+        });
+      });
+
+      // ---- Theme + density (persisted) ----
+      function applyTheme(mode) {
+        html.setAttribute('data-theme', mode);
+        themeBtn.innerHTML = mode === 'dark' ? '☀️ <span>Light</span>' : '🌙 <span>Dark</span>';
+        try { localStorage.setItem('dcr-theme', mode); } catch (e) {}
+      }
+      function applyDensity(mode) {
+        html.setAttribute('data-density', mode);
+        densityBtn.innerHTML = mode === 'compact' ? '⇅ <span>Compact</span>' : '⇅ <span>Comfortable</span>';
+        try { localStorage.setItem('dcr-density', mode); } catch (e) {}
+      }
+      themeBtn.addEventListener('click', function () {
+        applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+      densityBtn.addEventListener('click', function () {
+        applyDensity(html.getAttribute('data-density') === 'compact' ? 'comfortable' : 'compact');
+      });
+      var savedTheme, savedDensity;
+      try { savedTheme = localStorage.getItem('dcr-theme'); savedDensity = localStorage.getItem('dcr-density'); } catch (e) {}
+      applyTheme(savedTheme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      applyDensity(savedDensity || 'comfortable');
+
+      // ---- Scroll-to-top ----
+      window.addEventListener('scroll', function () {
+        toTop.style.display = window.scrollY > 400 ? 'flex' : 'none';
+      });
+      toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      // ---- Keyboard: "/" focus search, Esc clears/blurs ----
+      document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); input.focus(); input.select(); }
+        if (e.key === 'Escape') {
+          if (input.value) { input.value = ''; run(); }
+          else { input.blur(); }
+        }
+      });
+
+      run(); // init counts
+    })();
+  </script>
+</body>
+</html>
