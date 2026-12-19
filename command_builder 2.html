@@ -2,25 +2,22 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Command Builder</title><style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color-scheme:light dark;--line:#8884;--accent:#1768d2}
 *{box-sizing:border-box}
-body{max-width:1180px;margin:22px auto;padding:0 16px;line-height:1.4}
-h1{font-size:1.2rem;margin:0 0 14px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:18px;align-items:start}
-.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px}
-.card h2{font-size:.95rem;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-label{display:block;font-size:.76rem;font-weight:650;opacity:.75;margin-bottom:3px}
+body{max-width:900px;margin:10px auto;padding:0 12px;line-height:1.3}
+h1{font-size:1.05rem;margin:0 0 8px}
+.cols{display:flex;flex-direction:column;gap:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.card h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.85rem;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(120px,9.5em) minmax(80px,7.5em) minmax(160px,1fr);gap:6px;margin-top:6px}
+label{display:block;font-size:.7rem;font-weight:650;opacity:.75;margin-bottom:1px}
 label span{font-weight:400}
-input,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:transparent;color:inherit}
-input{font-size:.88rem}
-.f+.f{margin-top:10px}
-.out{display:flex;gap:8px;margin-top:13px}
-.out textarea{flex:1;min-height:62px;resize:vertical;font-family:ui-monospace,monospace;font-size:.8rem;line-height:1.35}
-.out button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:0 15px;font-weight:650;cursor:pointer}
+input,textarea{width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:5px;font:inherit;background:transparent;color:inherit}
+input{font-size:.82rem}
+.out{display:flex;gap:6px;margin-top:6px}
+.out textarea{flex:1;min-height:40px;resize:vertical;font-family:ui-monospace,monospace;font-size:.76rem;line-height:1.3}
+.out button{background:var(--accent);color:#fff;border:0;border-radius:5px;padding:0 12px;font-size:.8rem;font-weight:650;cursor:pointer}
 .out button:hover{filter:brightness(1.15)}
-.status{display:block;min-height:1.15em;font-size:.78rem;color:green;margin-top:4px}
-details{margin-top:9px;font-size:.78rem;opacity:.8}
-summary{cursor:pointer;font-weight:600}
-details p{margin:7px 0 0}
+.status{font-size:.72rem;font-weight:400;color:green}
+:is(input,textarea,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media(prefers-color-scheme:dark){.status{color:#8fe6a0}}
 </style></head><body>
 
@@ -29,33 +26,31 @@ details p{margin:7px 0 0}
 <div class="cols">
 
   <div class="card">
-    <h2>SCP &mdash; download a PCAP</h2>
-    <div class="f"><label for="path">Remote PCAP path</label>
+    <h2>SCP &mdash; download a PCAP<span id="scpStatus" class="status" role="status" aria-live="polite"></span></h2>
+    <div><label for="path">Remote PCAP path</label>
       <input id="path" spellcheck="false" value="/data/TCPDUMP/LIVSPC63/LIVSPC63-bond0.sip-202611190738.pcap.gz"></div>
     <div class="out">
       <textarea id="scpOut" readonly aria-label="Generated SCP command"></textarea>
       <button data-copy="scpOut" data-status="scpStatus" type="button">Copy</button>
     </div>
-    <span id="scpStatus" class="status" role="status" aria-live="polite"></span>
   </div>
 
   <div class="card">
-    <h2>SIP trace search</h2>
-    <div class="f"><label for="spaste">Paste <span>&mdash; time, node, Call-ID (space or tab separated)</span></label>
+    <h2>SIP trace search<span id="sipStatus" class="status" role="status" aria-live="polite"></span></h2>
+    <div><label for="spaste">Paste <span>&mdash; time, node, Call-ID (space/tab separated)</span></label>
       <input id="spaste" spellcheck="false" placeholder="202612160500&#9;LIVSPC62&#9;00043143_20261216_001_HPRA_1.1.11.21_7692_0_4503967156"></div>
-    <div class="grid" style="margin-top:10px">
-      <div><label for="sdate">Date &amp; time <span>(YYYYMMDDHHMM)</span></label>
-        <input id="sdate" spellcheck="false" value="202611190355"></div>
+    <div class="grid">
+      <div><label for="sdate">Date/time</label>
+        <input id="sdate" spellcheck="false" placeholder="YYYYMMDDHHMM" value="202611190355"></div>
       <div><label for="snode">Node</label>
         <input id="snode" spellcheck="false" value="AURSPC61"></div>
+      <div><label for="scallid">Call-ID</label>
+        <input id="scallid" spellcheck="false" value="0A58AC142816-1b525b-86dd8700-30af5db-6afe732d-5d772"></div>
     </div>
-    <div class="f"><label for="scallid">Call-ID</label>
-      <input id="scallid" spellcheck="false" value="0A58AC142816-1b525b-86dd8700-30af5db-6afe732d-5d772"></div>
     <div class="out">
       <textarea id="sipOut" readonly aria-label="Generated search command"></textarea>
       <button data-copy="sipOut" data-status="sipStatus" type="button">Copy</button>
     </div>
-    <span id="sipStatus" class="status" role="status" aria-live="polite"></span>
   </div>
 
 </div>

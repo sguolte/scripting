@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epoch ⇄ UTC Converter</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f8; --card: #fff; --ink: #1f2937; --muted: #64748b; --line: #d8e0ea;
+    --accent: #2563eb; --accent-h: #1d4ed8; --ok: #16a34a; --err: #b42318; --out: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f172a; --card: #1e293b; --ink: #e2e8f0; --muted: #94a3b8; --line: #334155;
+            --accent: #3b82f6; --accent-h: #60a5fa; --ok: #4ade80; --err: #fca5a5; --out: #0f172a; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--ink);
+    max-width: 520px; margin: 24px auto; padding: 0 14px; line-height: 1.35;
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  h1 { font-size: 1rem; margin: 0; }
+  .head a, .hint a { color: var(--accent); cursor: pointer; font-size: .78rem; text-decoration: underline dotted; }
+  .row { display: flex; gap: 6px; }
+  input {
+    flex: 1; min-width: 0; padding: 9px 10px; font-size: 1rem; color: inherit;
+    background: transparent; border: 1px solid var(--line); border-radius: 7px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
+  button {
+    padding: 0 14px; font: inherit; font-size: .88rem; font-weight: 600; color: #fff; white-space: nowrap;
+    background: var(--accent); border: 0; border-radius: 7px; cursor: pointer;
+  }
+  button:hover { background: var(--accent-h); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .result { margin-top: 10px; padding: 8px 10px; background: var(--out); border: 1px solid var(--line); border-radius: 8px; height: 6.6em; }
+  .result .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); height: 1.1em; }
+  .result .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.3rem; font-weight: 600; word-break: break-all; cursor: copy; width: fit-content; }
+  .result .sub { font-size: .8rem; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .result .msg { font-size: .8rem; color: var(--ok); }
+  .result.error .msg { color: var(--err); }
+  .result.error .k, .result.error .v { visibility: hidden; }
+  .result.idle { opacity: .6; }
+</style>
+</head>
+<body>
+  <form class="card" id="f" autocomplete="off">
+    <div class="head"><h1>Epoch ⇄ UTC</h1><a id="now" role="button" tabindex="0">Use now</a></div>
+    <div class="row">
+      <input id="inp" spellcheck="false" aria-label="Epoch (seconds or ms) or UTC time" placeholder="Epoch (s/ms) or UTC YYYYMMDDHHMMSS" autofocus>
+      <button type="submit">Convert &amp; Copy</button>
+    </div>
+    <div class="hint">Paste to convert and copy instantly · Esc clears · also accepts YYYYMMDDHHMM, YYYYMMDD, 2023-11-14 22:13:20</div>
+    <div class="result idle" id="out" role="status" aria-live="polite">
+      <div class="k" id="k">Result</div><div class="v" id="v" title="Click to copy">—</div>
+      <div class="sub" id="s1"></div><div class="sub" id="s2"></div><div class="msg" id="msg"></div>
+    </div>
+  </form>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const inp = $('inp'), out = $('out'), els = { k: $('k'), v: $('v'), s1: $('s1'), s2: $('s2'), msg: $('msg') };
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const compactUtc = d => d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) +
+    pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds());
+  const readableUtc = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' +
+    pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) + ' UTC';
+
+  const UTC_RE = /^(\d{4})-?(\d{2})-?(\d{2})(?:[T\s]?(\d{2}):?(\d{2})(?::?(\d{2}))?)?\s*Z?$/i;
+
+  // Pure conversion: returns { label, main, subs } or { error }.
+  function convert(raw) {
+    const m = raw.match(UTC_RE);
+    const dashed = /[-:T\sZ]/i.test(raw);
+    // digits-only counts as UTC only with 8/12/14 digits; other lengths are epoch values
+    if (m && (dashed || [8, 12, 14].includes(raw.length))) {
+      const [y, mo, da, h, mi, s] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number);
+      const d = new Date(Date.UTC(y, mo - 1, da, h, mi, s));
+      const valid = d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === da &&
+        d.getUTCHours() === h && d.getUTCMinutes() === mi && d.getUTCSeconds() === s;
+      if (valid) {
+        const ms = d.getTime();
+        return { label: 'UTC → Epoch (seconds)', main: String(ms / 1000), subs: [ms + ' ms', readableUtc(d)] };
+      }
+      // shaped like a date but impossible (month 13, Feb 30); a digits-only value not starting 19/20 may still be an epoch
+      if (dashed || /^(19|20)/.test(raw)) return { error: 'Not a valid UTC date/time.' };
+    }
+    let n = Number(raw);
+    if (!isFinite(n)) return { error: 'Unrecognized input. Use an epoch number or YYYYMMDDHHMMSS.' };
+    if (Math.abs(n) < 1e12) n *= 1000;
+    const d = new Date(n);
+    if (isNaN(d.getTime())) return { error: 'Timestamp out of range.' };
+    return { label: 'Epoch → UTC', main: compactUtc(d), subs: [readableUtc(d), ''] };
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.remove();
+      return ok;
+    }
+  }
+
+  let current = '';   // value currently shown (what gets copied)
+  let copyTimer;
+
+  // showErrors=false while typing so partial input doesn't flash errors
+  function render(showErrors) {
+    const raw = inp.value.trim();
+    clearTimeout(copyTimer);
+    els.msg.textContent = '';
+    if (!raw) { current = ''; out.className = 'result idle'; els.k.textContent = 'Result'; els.v.textContent = '—'; els.s1.textContent = els.s2.textContent = ''; return null; }
+    const r = convert(raw);
+    if (r.error) {
+      current = '';
+      if (showErrors) { out.className = 'result error'; els.msg.textContent = r.error; }
+      else { out.className = 'result idle'; els.v.textContent = '—'; els.k.textContent = 'Result'; els.s1.textContent = els.s2.textContent = ''; }
+      return null;
+    }
+    current = r.main;
+    out.className = 'result';
+    els.k.textContent = r.label; els.v.textContent = r.main;
+    els.s1.textContent = r.subs[0]; els.s2.textContent = r.subs[1] || '';
+    return r;
+  }
+
+  async function convertAndCopy() {
+    const r = render(true);
+    if (!r) return;
+    const ok = await copy(current);
+    els.msg.textContent = ok ? 'Copied ✓' : 'Copy failed — click the value or press Ctrl+C';
+    copyTimer = setTimeout(() => { els.msg.textContent = ''; }, 2500);
+  }
+
+  $('f').addEventListener('submit', e => { e.preventDefault(); convertAndCopy(); });
+  inp.addEventListener('input', () => render(false));                    // live preview
+  inp.addEventListener('paste', () => setTimeout(convertAndCopy, 0));    // paste = convert + copy
+  inp.addEventListener('focus', () => inp.select());                     // next paste replaces old value
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') { inp.value = ''; render(false); } });
+  els.v.addEventListener('click', async () => {
+    if (!current) return;
+    els.msg.textContent = (await copy(current)) ? 'Copied ✓' : 'Copy failed';
+  });
+
+  function useNow() { inp.value = Math.floor(Date.now() / 1000); inp.focus(); convertAndCopy(); }
+  $('now').addEventListener('click', useNow);
+  $('now').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); useNow(); } });
+  window.addEventListener('focus', () => inp.focus());
+</script>
+</body>
+</html>
